@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Super Smash Battles ONLINE</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Firebase SDK (compat版) -->
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+    <script>
+      // =========================================================
+      // ★★★ ここに自分の Firebase Config を貼り付けてください ★★★
+      // Firebaseコンソール > プロジェクト設定 > アプリ > CDN からコピー
+      // =========================================================
+   const firebaseConfig = {
+    apiKey: "AIzaSyCmX7ow4sf70jP7c5_sUBv_mN0_XtAJyFc",
+    authDomain: "sumash-online.firebaseapp.com",
+    projectId: "sumash-online",
+    storageBucket: "sumash-online.firebasestorage.app",
+    messagingSenderId: "277261669152",
+    appId: "1:277261669152:web:d8dd8a8e086b59cb9cfd45",
+    measurementId: "G-S2FT0XT5Z6",
+    databaseURL: "https://sumash-online-default-rtdb.asia-southeast1.firebasedatabase.app/"
+
+      };
+      // =========================================================
+
+      firebase.initializeApp(firebaseConfig);
+      const fbDB = firebase.database();
+
+      // Firebase 接続確認
+      fbDB.ref('.info/connected').on('value', snap => {
+        const connected = snap.val();
+        const dot = document.getElementById('online-dot');
+        const stat = document.getElementById('online-status');
+        if (connected) {
+          dot.style.background = '#10b981';
+          stat.textContent = 'Firebase 接続済み ✓';
+        }
+      });
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Noto+Sans+JP:wght@400;700&display=swap');
+
+        :root {
+            --clr-bg:      #09090f;
+            --clr-panel:   #13131f;
+            --clr-border:  #2a2a40;
+            --clr-accent:  #7c3aed;
+            --clr-gold:    #f59e0b;
+            --clr-p1:      #ef4444;
+            --clr-p2:      #f59e0b;
+            --clr-ok:      #10b981;
+        }
+        * { box-sizing: border-box; }
+        body {
+            background: var(--clr-bg);
+            color: #e2e8f0;
+            font-family: 'Noto Sans JP', sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+            min-height: 100svh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+        h1, .mono { font-family: 'Orbitron', sans-serif; }
+
+        /* ロビー画面 */
+        #lobby {
+            width: min(520px, 96vw);
+            background: var(--clr-panel);
+            border: 1px solid var(--clr-border);
+            border-radius: 16px;
+            padding: 28px 24px;
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+        .lobby-title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 900;
+            background: linear-gradient(135deg, #7c3aed, #ec4899, #f59e0b);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-align: center;
+        }
+        .section-label {
+            font-size: .7rem;
+            color: #64748b;
+            letter-spacing: .1em;
+            text-transform: uppercase;
+            margin-bottom: 6px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #7c3aed, #6d28d9);
+            border: none;
+            color: #fff;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .8rem;
+            font-weight: 700;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: opacity .15s, transform .1s;
+            letter-spacing: .05em;
+        }
+        .btn-primary:hover  { opacity: .9; }
+        .btn-primary:active { transform: scale(.97); }
+        .btn-secondary {
+            background: #1e293b;
+            border: 1px solid var(--clr-border);
+            color: #94a3b8;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .75rem;
+            font-weight: 700;
+            padding: 10px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: border-color .15s, color .15s;
+        }
+        .btn-secondary:hover { border-color: #7c3aed; color: #e2e8f0; }
+        input[type="text"] {
+            background: #0f172a;
+            border: 1px solid var(--clr-border);
+            color: #e2e8f0;
+            border-radius: 8px;
+            padding: 10px 14px;
+            font-size: .9rem;
+            width: 100%;
+            outline: none;
+            letter-spacing: .15em;
+            font-family: 'Orbitron', sans-serif;
+            text-transform: uppercase;
+        }
+        input[type="text"]:focus { border-color: #7c3aed; }
+        .char-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+        .char-btn {
+            padding: 6px 10px;
+            border-radius: 8px;
+            border: 2px solid transparent;
+            font-size: .72rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all .15s;
+            background: #1e293b;
+            color: #94a3b8;
+        }
+        .char-btn:hover   { border-color: #7c3aed; color: #e2e8f0; }
+        .char-btn.active  { border-color: #f59e0b; color: #fff; box-shadow: 0 0 12px rgba(245,158,11,.5); }
+
+        /* ルームコード表示 */
+        .room-code-box {
+            background: #0f172a;
+            border: 1px solid var(--clr-accent);
+            border-radius: 10px;
+            padding: 14px;
+            text-align: center;
+        }
+        .room-code {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: .25em;
+            color: var(--clr-gold);
+        }
+        .status-dot {
+            display: inline-block;
+            width: 8px; height: 8px;
+            border-radius: 50%;
+            margin-right: 6px;
+            animation: pulse 1.2s infinite;
+        }
+        @keyframes pulse {
+            0%,100% { opacity: 1; }
+            50%      { opacity: .3; }
+        }
+        .dot-wait { background: #f59e0b; }
+        .dot-ok   { background: #10b981; }
+
+        /* ゲーム画面 */
+        #game-screen {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            width: min(860px, 100vw);
+        }
+        /* スコアバー */
+        #scorebar {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #13131f;
+            border: 1px solid var(--clr-border);
+            border-bottom: none;
+            border-radius: 12px 12px 0 0;
+            padding: 8px 16px;
+        }
+        .player-hud { display: flex; align-items: center; gap: 10px; }
+        .avatar {
+            width: 36px; height: 36px;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-family: 'Orbitron', sans-serif;
+            font-size: .85rem;
+            font-weight: 900;
+        }
+        .percent-display {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 1.4rem;
+            font-weight: 900;
+            font-style: italic;
+        }
+        #game-canvas-wrap {
+            position: relative;
+            width: 100%;
+            background: #000;
+            border: 1px solid var(--clr-border);
+            border-radius: 0 0 12px 12px;
+            overflow: hidden;
+        }
+        canvas {
+            width: 100%;
+            height: auto;
+            display: block;
+            image-rendering: pixelated;
+        }
+        /* 接続バナー */
+        #net-banner {
+            position: absolute;
+            top: 8px; left: 50%; transform: translateX(-50%);
+            background: rgba(0,0,0,.75);
+            border: 1px solid var(--clr-accent);
+            border-radius: 20px;
+            padding: 4px 14px;
+            font-size: .65rem;
+            font-family: 'Orbitron', sans-serif;
+            color: #a78bfa;
+            white-space: nowrap;
+            pointer-events: none;
+        }
+        /* ゲーム内オーバーレイ */
+        #game-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(0,0,0,.88);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 16px;
+        }
+        #game-overlay h2 {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 2rem;
+            font-weight: 900;
+            color: var(--clr-gold);
+        }
+        #game-overlay p { font-size: .85rem; color: #94a3b8; }
+        .controls-bar {
+            width: min(860px, 100vw);
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .ctrl-card {
+            background: #13131f;
+            border: 1px solid var(--clr-border);
+            border-radius: 10px;
+            padding: 10px 14px;
+            font-size: .7rem;
+        }
+        .ctrl-title { font-weight: 700; margin-bottom: 6px; font-size: .72rem; }
+        .key { background: #1e293b; border: 1px solid #334155; border-radius: 4px;
+               padding: 1px 5px; font-family: 'Orbitron', sans-serif; font-size: .6rem;
+               color: #e2e8f0; margin-right: 2px; }
+        .ping-badge {
+            font-family: 'Orbitron', sans-serif;
+            font-size: .6rem;
+            padding: 2px 8px;
+            border-radius: 20px;
+            border: 1px solid var(--clr-border);
+            color: #64748b;
+        }
+        /* デイジーチェーンのオンラインインジケータ */
+        #online-indicator {
+            display: flex; align-items: center; gap: 6px;
+            font-size: .65rem; color: #64748b;
+        }
+        /* toast */
+        #toast {
+            position: fixed;
+            top: 16px; left: 50%; transform: translateX(-50%);
+            background: #1e293b;
+            border: 1px solid var(--clr-accent);
+            color: #e2e8f0;
+            padding: 8px 20px;
+            border-radius: 20px;
+            font-size: .8rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity .3s;
+            z-index: 9999;
+            white-space: nowrap;
+        }
+        #toast.show { opacity: 1; }
+        /* キャラ選択コンテナ */
+        .char-section {
+            background: #0f172a;
+            border: 1px solid var(--clr-border);
+            border-radius: 10px;
+            padding: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ===================== TOAST ===================== -->
+<div id="toast"></div>
+
+<!-- ===================== LOBBY ===================== -->
+<div id="lobby">
+    <div class="lobby-title">⚡ SMASH BATTLES ONLINE</div>
+
+    <!-- キャラクター選択 -->
+    <div class="char-section">
+        <div class="section-label">あなたのファイターを選ぶ</div>
+        <div class="char-grid" id="char-select-btns">
+            <button class="char-btn active" onclick="selectLobbyChar('MARIO')">🔴 マリオ</button>
+            <button class="char-btn"        onclick="selectLobbyChar('DONKEY')">🟤 ドンキー</button>
+            <button class="char-btn"        onclick="selectLobbyChar('LINK')">🟢 リンク</button>
+            <button class="char-btn"        onclick="selectLobbyChar('KIRBY')">🌸 カービィ</button>
+            <button class="char-btn"        onclick="selectLobbyChar('LUIGI')">💚 ルイージ</button>
+            <button class="char-btn"        onclick="selectLobbyChar('GANONDORF')">🔮 ガノン</button>
+        </div>
+    </div>
+
+    <!-- 分岐UI: ルーム作成 or 参加 -->
+    <div id="lobby-main" style="display:flex; flex-direction:column; gap:12px;">
+
+        <!-- 作成 -->
+        <div>
+            <div class="section-label">新しいルームを作る</div>
+            <button class="btn-primary" style="width:100%;" onclick="createRoom()">🎮 ルームを作成してコードを発行</button>
+        </div>
+
+        <div style="text-align:center; color:#334155; font-size:.75rem;">── または ──</div>
+
+        <!-- 参加 -->
+        <div>
+            <div class="section-label">ルームコードを入力して参加</div>
+            <div style="display:flex; gap:8px;">
+                <input type="text" id="room-code-input" placeholder="XXXXXX" maxlength="6">
+                <button class="btn-primary" style="white-space:nowrap;" onclick="joinRoom()">参加</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 待機UI（ルーム作成後に表示） -->
+    <div id="lobby-waiting" style="display:none; flex-direction:column; gap:12px;">
+        <div class="room-code-box">
+            <div class="section-label">このコードを友達に教えよう</div>
+            <div class="room-code" id="display-room-code">------</div>
+            <button onclick="copyRoomCode()" style="margin-top:8px; font-size:.7rem; background:#1e293b; border:1px solid #334155; color:#94a3b8; padding:4px 12px; border-radius:6px; cursor:pointer;">
+                📋 コピー
+            </button>
+        </div>
+        <div style="text-align:center; font-size:.8rem;">
+            <span class="status-dot dot-wait" id="wait-dot"></span>
+            <span id="wait-text">相手の参加を待っています…</span>
+        </div>
+        <button class="btn-secondary" onclick="cancelRoom()">キャンセル</button>
+    </div>
+
+    <!-- オンライン状態 -->
+    <div id="online-indicator">
+        <div class="status-dot" id="online-dot" style="background:#334155;"></div>
+        <span id="online-status">Firebase に接続中…</span>
+    </div>
+</div>
+
+<!-- ===================== GAME SCREEN ===================== -->
+<div id="game-screen">
+
+    <!-- スコアバー -->
+    <div id="scorebar">
+        <div class="player-hud">
+            <div class="avatar" id="av1" style="background:#ef4444; border:2px solid #fca5a5;">M</div>
+            <div>
+                <div style="font-size:.65rem; color:#64748b; font-weight:700;" id="p1-label">P1: MARIO (YOU)</div>
+                <div style="font-size:.65rem; color:#64748b;">STOCK: <span id="p1-stocks">●●●</span></div>
+            </div>
+            <div class="percent-display" id="p1-pct" style="color:#ef4444;">0%</div>
+        </div>
+
+        <div style="display:flex; flex-direction:column; align-items:center; gap:4px;">
+            <div id="game-timer" style="font-family:'Orbitron',sans-serif; font-size:.8rem; color:#f59e0b; background:#1e293b; padding:3px 10px; border-radius:12px;">03:00</div>
+            <div class="ping-badge" id="ping-badge">ping: --ms</div>
+        </div>
+
+        <div class="player-hud" style="flex-direction:row-reverse;">
+            <div class="avatar" id="av2" style="background:#78350f; border:2px solid #d97706;">D</div>
+            <div style="text-align:right;">
+                <div style="font-size:.65rem; color:#64748b; font-weight:700;" id="p2-label">P2: DONKEY (OPPONENT)</div>
+                <div style="font-size:.65rem; color:#64748b; text-align:right;">STOCK: <span id="p2-stocks">●●●</span></div>
+            </div>
+            <div class="percent-display" id="p2-pct" style="color:#f59e0b;">0%</div>
+        </div>
+    </div>
+
+    <!-- キャンバス -->
+    <div id="game-canvas-wrap">
+        <canvas id="gameCanvas" width="800" height="450"></canvas>
+        <div id="net-banner">🟢 ONLINE — syncing inputs…</div>
+        <!-- ゲーム内オーバーレイ（待機・結果） -->
+        <div id="game-overlay">
+            <h2 id="go-title">相手を待っています</h2>
+            <p id="go-desc">相手がキャラクターを選んでルームに参加すると対戦開始！</p>
+            <button class="btn-secondary" id="go-back-btn" onclick="backToLobby()" style="display:none;">ロビーに戻る</button>
+        </div>
+    </div>
+
+    <!-- 操作説明 -->
+    <div class="controls-bar">
+        <div class="ctrl-card">
+            <div class="ctrl-title" style="color:#ef4444;">🎮 あなたの操作 (P1)</div>
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:4px; color:#94a3b8;">
+                <div><span class="key">A</span><span class="key">D</span> 移動</div>
+                <div><span class="key">W</span> ジャンプ</div>
+                <div><span class="key">F</span> 弱攻撃</div>
+                <div><span class="key">G</span> 必殺技</div>
+                <div><span class="key">S</span> ガード</div>
+                <div><span class="key" style="color:#10b981;">E</span> 掴む / 投げ</div>
+            </div>
+        </div>
+        <div class="ctrl-card">
+            <div class="ctrl-title" style="color:#f59e0b;">🌐 オンライン対戦の仕組み</div>
+            <div style="color:#64748b; font-size:.68rem; line-height:1.7;">
+                入力同期方式を採用。<br>
+                あなたの操作キーを <strong style="color:#a78bfa;">Firebase</strong> 経由でリアルタイム送信。<br>
+                相手の入力を受信しローカルで物理演算。<br>
+                ラグが大きい場合は動作がズレる場合があります。
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== GAME LOGIC ===================== -->
+<script>
+// ============================================================
+//  グローバル変数 / 定数
+// ============================================================
+const GRAVITY      = 0.4;
+const FRICTION     = 0.85;
+const AIR_RES      = 0.98;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx    = canvas.getContext('2d');
+
+// Firebase 参照（module側から設定される）
+// ネットワーク状態
+let myRole    = null;   // 'p1' | 'p2'
+let roomId    = null;
+let gameActive = false;
+let pingStart  = 0;
+let lastPing   = 0;
+
+// キャラクター選択
+let myChar     = 'MARIO';
+let opponentChar = null;
+
+// キー状態
+const keys = {};
+
+// ゲームオブジェクト
+let player1, player2;
+let particles  = [];
+let projectiles = [];
+let gameTime   = 180;
+let timerInterval = null;
+let animFrameId   = null;
+
+// 相手の受信入力（毎フレーム上書き）
+let remoteKeys = {};
+
+// 送信バッファ（前フレームと差分があるときだけ送信）
+let lastSentKeys = {};
+
+// フレームカウント（状態同期用）
+let frameCount = 0;
+
+// ステージ定義
+const stage = {
+    x: 150, y: 300, width: 500, height: 30,
+    platforms: [
+        { x: 230, y: 210, width: 120, height: 8 },
+        { x: 450, y: 210, width: 120, height: 8 },
+        { x: 320, y: 130, width: 160, height: 8 },
+    ]
+};
+
+// Firebase は fbDB で直接使用
+// ============================================================
+//  ユーティリティ
+// ============================================================
+function toast(msg, ms = 2500) {
+    const el = document.getElementById('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), ms);
+}
+
+function generateRoomId() {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let id = '';
+    for (let i = 0; i < 6; i++) id += chars[Math.floor(Math.random() * chars.length)];
+    return id;
+}
+
+function copyRoomCode() {
+    navigator.clipboard.writeText(roomId).then(() => toast('コードをコピーしました！'));
+}
+
+// ============================================================
+//  キャラクター選択 (ロビー)
+// ============================================================
+function selectLobbyChar(name) {
+    myChar = name;
+    document.querySelectorAll('#char-select-btns .char-btn')
+        .forEach(b => b.classList.remove('active'));
+    event.target.classList.add('active');
+}
+
+// ============================================================
+//  ルーム作成
+// ============================================================
+async function createRoom() {    roomId = generateRoomId();
+    myRole = 'p1';
+
+    const roomRef = fbDB.ref(`rooms/${roomId}`);
+    await roomRef.set({
+        p1: { char: myChar, ready: false },
+        p2: null,
+        inputs: { p1: {}, p2: {} },
+        gameState: null,
+        createdAt: Date.now()
+    });
+
+    // 切断時にルームを削除
+    fbDB.ref(`rooms/${roomId}`).onDisconnect().remove();
+
+    // P2 参加を監視
+    fbDB.ref(`rooms/${roomId}/p2`).on("value", snap => {
+        const p2data = snap.val();
+        if (p2data && p2data.char) {
+            opponentChar = p2data.char;
+            document.getElementById('wait-dot').className = 'status-dot dot-ok';
+            document.getElementById('wait-text').textContent = `${p2data.char} が参加！ゲーム開始…`;
+            setTimeout(() => enterGameScreen(), 800);
+        }
+    });
+
+    document.getElementById('lobby-main').style.display    = 'none';
+    document.getElementById('lobby-waiting').style.display = 'flex';
+    document.getElementById('display-room-code').textContent = roomId;
+    toast('ルームを作成しました！');
+}
+
+// ============================================================
+//  ルーム参加
+// ============================================================
+async function joinRoom() {    const code = document.getElementById('room-code-input').value.trim().toUpperCase();
+    if (code.length !== 6) { toast('6文字のコードを入力してください'); return; }
+
+    const roomSnap = await new Promise(res =>
+        fbDB.ref(`rooms/${code}`).on("value", snap => res(snap), { onlyOnce: true })
+    );
+    if (!roomSnap.val()) { toast('ルームが見つかりません'); return; }
+    const room = roomSnap.val();
+    if (room.p2 && room.p2.char) { toast('このルームは満員です'); return; }
+
+    roomId = code;
+    myRole = 'p2';
+    opponentChar = room.p1.char;
+
+    await fbDB.ref(`rooms/${roomId}/p2`).update({ char: myChar, ready: true });
+    fbDB.ref(`rooms/${roomId}/p2`).onDisconnect().remove();
+
+    toast('参加しました！');
+    setTimeout(() => enterGameScreen(), 400);
+}
+
+// ============================================================
+//  ルームキャンセル
+// ============================================================
+async function cancelRoom() {
+    if (roomId) await fbDB.ref(`rooms/${roomId}`).remove();
+    roomId = null; myRole = null;
+    document.getElementById('lobby-main').style.display    = 'flex';
+    document.getElementById('lobby-waiting').style.display = 'none';
+}
+
+// ============================================================
+//  ゲーム画面へ移行
+// ============================================================
+function enterGameScreen() {
+    document.getElementById('lobby').style.display       = 'none';
+    document.getElementById('game-screen').style.display = 'flex';
+
+    // キャラクター割り当て
+    const p1Char = myRole === 'p1' ? myChar : opponentChar;
+    const p2Char = myRole === 'p2' ? myChar : opponentChar;
+
+    player1 = new Character(280, 250, p1Char, true);
+    player2 = new Character(520, 250, p2Char, false);
+
+    // HUD 更新
+    updateHUD();
+    updateAvatars(p1Char, p2Char);
+
+    document.getElementById('p1-label').textContent =
+        `P1: ${p1Char}${myRole === 'p1' ? ' (YOU)' : ' (OPP)'}`;
+    document.getElementById('p2-label').textContent =
+        `P2: ${p2Char}${myRole === 'p2' ? ' (YOU)' : ' (OPP)'}`;
+
+    // 相手の入力を購読
+    const opRole = myRole === 'p1' ? 'p2' : 'p1';
+    fbDB.ref(`rooms/${roomId}/inputs/${opRole}`).on("value", snap => {
+        remoteKeys = snap.val() || {};
+    });
+
+    // ★★★ 相手の状態を監視（位置補正）
+    fbDB.ref(`rooms/${roomId}/state/${opRole}`).on('value', snap => {
+        const opponentState = snap.val();
+        if (opponentState && gameActive) {
+            const opponent = myRole === 'p1' ? player2 : player1;
+            opponent.x = opponentState.x;
+            opponent.y = opponentState.y;
+            opponent.vx = opponentState.vx;
+            opponent.vy = opponentState.vy;
+            opponent.percent = opponentState.percent;
+            opponent.stocks = opponentState.stocks;
+            opponent.isAttacking = opponentState.isAttacking;
+        }
+    });
+
+    // カウントダウン → 対戦開始
+    let ct = 3;
+    document.getElementById('go-title').textContent = `${ct}`;
+    document.getElementById('go-desc').textContent  = '対戦開始まで…';
+    const cti = setInterval(() => {
+        ct--;
+        if (ct > 0) {
+            document.getElementById('go-title').textContent = `${ct}`;
+        } else {
+            clearInterval(cti);
+            document.getElementById('game-overlay').style.display = 'none';
+            startOnlineGame();
+        }
+    }, 1000);
+}
+
+// ============================================================
+//  対戦開始
+// ============================================================
+function startOnlineGame() {
+    gameActive = true;
+    gameTime   = 180;
+    frameCount = 0;
+    particles  = [];
+    projectiles = [];
+
+    timerInterval = setInterval(() => {
+        gameTime--;
+        const m = Math.floor(gameTime / 60);
+        const s = gameTime % 60;
+        document.getElementById('game-timer').textContent =
+            `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+        if (gameTime <= 0) endOnlineGame(true);
+    }, 1000);
+
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    gameLoop();
+}
+
+// ============================================================
+//  ゲームループ
+// ============================================================
+function gameLoop() {
+    if (!gameActive) return;
+
+    // --- 自分の入力を決定 ---
+    const myKeys = buildMyKeys();
+
+    // --- 入力に変化があれば Firebase に送信（差分送信で帯域節約） ---
+    if (JSON.stringify(myKeys) !== JSON.stringify(lastSentKeys)) {
+        fbDB.ref(`rooms/${roomId}/inputs/${myRole}`).update(myKeys);
+        lastSentKeys = { ...myKeys };
+        pingStart = Date.now();
+    }
+
+    // --- P1 と P2 の入力を振り分け ---
+    const p1Keys = myRole === 'p1' ? myKeys : remoteKeys;
+    const p2Keys = myRole === 'p2' ? myKeys : remoteKeys;
+
+    // --- 1P 入力処理 ---
+    let p1WasShielding = player1.isShielding;
+    if (p1Keys['s'] && !player1.isShieldBroken && !player1.isGrabbed && player1.hitstun === 0) {
+        player1.isShielding = true;
+    } else {
+        player1.isShielding = false;
+    }
+    if (p1WasShielding && !player1.isShielding && !player1.isShieldBroken) player1.shieldLag = 48;
+
+    if (!player1.isShielding && !player1.isShieldBroken && !player1.isGrabbing && !player1.isGrabbed && player1.shieldLag <= 0) {
+        if (p1Keys['a']) player1.move(-1);
+        if (p1Keys['d']) player1.move(1);
+    }
+
+    // --- 2P 入力処理 ---
+    let p2WasShielding = player2.isShielding;
+    if (p2Keys['s'] && !player2.isShieldBroken && !player2.isGrabbed && player2.hitstun === 0) {
+        player2.isShielding = true;
+    } else {
+        player2.isShielding = false;
+    }
+    if (p2WasShielding && !player2.isShielding && !player2.isShieldBroken) player2.shieldLag = 48;
+
+    if (!player2.isShielding && !player2.isShieldBroken && !player2.isGrabbing && !player2.isGrabbed && player2.shieldLag <= 0) {
+        if (p2Keys['a'])  player2.move(-1);
+        if (p2Keys['d']) player2.move(1);
+    }
+
+    // 1P アクション（自分だけが操作）
+    if (myRole === 'p1') {
+        applyActions(player1, p1Keys, 'p1keys');
+    } else {
+        applyRemoteActions(player1, p1Keys, 'p1remote');
+    }
+
+    // 2P アクション
+    if (myRole === 'p2') {
+        applyActions(player2, p2Keys, 'p2keys');
+    } else {
+        applyRemoteActions(player2, p2Keys, 'p2remote');
+    }
+
+    player1.update();
+    player2.update();
+
+    for (let i = projectiles.length - 1; i >= 0; i--) {
+        projectiles[i].update();
+        if (projectiles[i].life <= 0) projectiles.splice(i, 1);
+    }
+
+    checkHitboxes();
+
+    // 描画
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    drawStage();
+    projectiles.forEach(p => p.draw());
+    player1.draw();
+    player2.draw();
+    updateAndDrawParticles();
+
+    updateHUD();
+
+    // ★★★ 状態同期: 3フレームごとに自分の状態をFirebaseに送信
+    if (frameCount % 3 === 0 && gameActive && roomId) {
+        const me = myRole === 'p1' ? player1 : player2;
+        const myState = {
+            x: me.x,
+            y: me.y,
+            vx: me.vx,
+            vy: me.vy,
+            percent: me.percent,
+            stocks: me.stocks,
+            isAttacking: me.isAttacking,
+        };
+        fbDB.ref(`rooms/${roomId}/state/${myRole}`).update(myState).catch(err => {
+            console.error('State sync error:', err);
+        });
+    }
+    frameCount++;
+
+    animFrameId = requestAnimationFrame(gameLoop);
+}
+
+// ============================================================
+//  自分の現在の入力を JSON オブジェクトに変換
+// ============================================================
+function buildMyKeys() {
+    return {
+        a:          !!keys['a'],
+        d:          !!keys['d'],
+        s:          !!keys['s'],
+        w:          !!keys['w'],
+        f:          !!keys['f'],
+        g:          !!keys['g'],
+        e:          !!keys['e'],
+        arrowleft:  !!keys['arrowleft'],
+        arrowright: !!keys['arrowright'],
+        arrowdown:  !!keys['arrowdown'],
+        arrowup:    !!keys['arrowup'],
+        j:          !!keys['j'],
+        k:          !!keys['k'],
+        u:          !!keys['u'],
+    };
+}
+
+// ============================================================
+//  アクション適用（自分操作のキャラ用）
+//  ─ 押した瞬間だけ発動すべき技は keydown で処理するため
+//    ここでは "押しっぱなしで発動" 系は対象外
+// ============================================================
+function applyActions(char, k, tag) {
+    // ジャンプ・攻撃は keydown イベントで処理するが
+    // リモート側は "前フレームOFF→今フレームON" を検出して発動
+}
+
+// リモートプレイヤーへのエッジトリガー検出（立ち上がり検出）
+const prevRemoteKeys = {};
+function applyRemoteActions(char, k, tag) {
+    const edgeJump    = k['w']  && !prevRemoteKeys['w'];
+    const edgeJump2   = k['w'] && !prevRemoteKeys['w'];
+    const edgeAttack  = (k['f'] || k['f']) && !(prevRemoteKeys['f'] || prevRemoteKeys['j']);
+    const edgeSpecial = (k['g'] || k['g']) && !(prevRemoteKeys['g'] || prevRemoteKeys['k']);
+    const edgeGrab    = (k['e'] || k['u']) && !(prevRemoteKeys['e'] || prevRemoteKeys['u']);
+
+    if (char.hitstun === 0 && !char.isGrabbed) {
+        if ((edgeJump || edgeJump2)   && !char.isShielding && !char.isShieldBroken) char.jump();
+        if (edgeAttack  && !char.isShieldBroken && !char.isGrabbing) {
+            if (char.isGrabbing) char.throwTarget();
+            else char.attack();
+        }
+        if (edgeSpecial && !char.isShieldBroken && !char.isGrabbing) char.special();
+        if (edgeGrab) {
+            if (char.isGrabbing) char.throwTarget();
+            else char.grab();
+        }
+    }
+    Object.assign(prevRemoteKeys, k);
+}
+
+// ============================================================
+//  キーボードリスナー（自分のキャラだけ操作）
+// ============================================================
+window.addEventListener('keydown', e => {
+    if (e.key === ' ') e.preventDefault();
+    keys[e.key.toLowerCase()] = true;
+    keys[e.code.toLowerCase()] = true;
+
+    if (!gameActive) return;
+
+    // myRole に応じたキャラに対してアクション発火（エッジトリガー）
+    const me = myRole === 'p1' ? player1 : player2;
+    if (!me || me.isGrabbed || me.hitstun > 0) return;
+
+    const k = e.key.toLowerCase();
+    const c = e.code.toLowerCase();
+
+    // ジャンプ
+    if ((k === 'w' || c === 'w') && !me.isShielding && !me.isShieldBroken && !me.isGrabbing && me.shieldLag <= 0 && !me.isStone && !me.isRocketCharging && !me.isGanondorfCharging) {
+        me.jump();
+    }
+    // 弱攻撃 / 投げ
+    if ((k === 'f' || k === 'f') && !me.isShieldBroken && me.shieldLag <= 0 && !me.isStone && !me.isRocketCharging && !me.isGanondorfCharging) {
+        if (me.isGrabbing) me.throwTarget();
+        else if (!me.isShielding) me.attack();
+    }
+    // 必殺技
+    if ((k === 'g' || k === 'g') && !me.isShielding && !me.isShieldBroken && !me.isGrabbing && me.shieldLag <= 0 && !me.isStone && !me.isRocketCharging && !me.isGanondorfCharging) {
+        me.special();
+    }
+    // 掴み
+    if ((k === 'e' || k === 'e') && !me.isShieldBroken && me.shieldLag <= 0) {
+        if (me.isGrabbing) me.throwTarget();
+        else me.grab();
+    }
+    // カービィストーン解除
+    if (me.isStone && (k === 'g' || k === 'w' || k === 'g' || c === 'w')) {
+        me.isStone = false; me.stoneLandTimer = 0; me.attackCooldown = 15;
+    }
+});
+
+window.addEventListener('keyup', e => {
+    keys[e.key.toLowerCase()]  = false;
+    keys[e.code.toLowerCase()] = false;
+});
+
+// ============================================================
+//  ゲーム終了
+// ============================================================
+function endOnlineGame(timeUp = false) {
+    gameActive = false;
+    clearInterval(timerInterval);
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+
+    let winner = '';
+    if (timeUp) {
+        winner = player1.stocks !== player2.stocks
+            ? (player1.stocks > player2.stocks ? `P1(${player1.name})` : `P2(${player2.name})`)
+            : (player1.percent < player2.percent ? `P1(${player1.name})` : `P2(${player2.name})`);
+    } else {
+        winner = player1.stocks > 0 ? `P1(${player1.name})` : `P2(${player2.name})`;
+    }
+
+    const isMyWin = (winner.startsWith('P1') && myRole === 'p1') ||
+                    (winner.startsWith('P2') && myRole === 'p2');
+
+    document.getElementById('go-title').textContent = isMyWin ? '🏆 YOU WIN!' : '💀 YOU LOSE';
+    document.getElementById('go-desc').textContent  = `勝者: ${winner}`;
+    document.getElementById('go-back-btn').style.display = 'inline-block';
+    document.getElementById('game-overlay').style.display = 'flex';
+}
+
+// ============================================================
+//  ロビーに戻る
+// ============================================================
+function backToLobby() {
+    gameActive = false;
+    if (animFrameId) cancelAnimationFrame(animFrameId);
+    clearInterval(timerInterval);
+    if (roomId) fbDB.ref(`rooms/${roomId}`).remove();
+    roomId = null; myRole = null; opponentChar = null;
+
+    document.getElementById('game-screen').style.display = 'none';
+    document.getElementById('lobby').style.display       = 'flex';
+    document.getElementById('lobby-main').style.display    = 'flex';
+    document.getElementById('lobby-waiting').style.display = 'none';
+    document.getElementById('game-overlay').style.display  = 'flex';
+    document.getElementById('go-back-btn').style.display   = 'none';
+    document.getElementById('room-code-input').value = '';
+}
+
+// ============================================================
+//  HUD 更新
+// ============================================================
+function updateHUD() {
+    if (!player1 || !player2) return;
+    const p1p = document.getElementById('p1-pct');
+    const p2p = document.getElementById('p2-pct');
+    p1p.textContent = `${player1.percent}%`;
+    p2p.textContent = `${player2.percent}%`;
+    p1p.style.color = player1.percent > 100 ? '#ef4444' : player1.percent > 50 ? '#fb923c' : '#f87171';
+    p2p.style.color = player2.percent > 100 ? '#ef4444' : player2.percent > 50 ? '#fb923c' : '#f59e0b';
+    document.getElementById('p1-stocks').textContent = '●'.repeat(player1.stocks) + '○'.repeat(3 - player1.stocks);
+    document.getElementById('p2-stocks').textContent = '●'.repeat(player2.stocks) + '○'.repeat(3 - player2.stocks);
+}
+
+function updateAvatars(p1Char, p2Char) {
+    const COLORS = {MARIO:'#ef4444',DONKEY:'#78350f',LINK:'#16a34a',KIRBY:'#f472b6',LUIGI:'#10b981',GANONDORF:'#475569'};
+    const av1 = document.getElementById('av1');
+    const av2 = document.getElementById('av2');
+    av1.style.background = COLORS[p1Char] || '#475569';
+    av2.style.background = COLORS[p2Char] || '#475569';
+    av1.textContent = p1Char[0];
+    av2.textContent = p2Char[0];
+}
+
+// ============================================================
+//  当たり判定エンジン
+// ============================================================
+function checkHitboxes() {
+    if (player1?.isAttacking && player1?.hitbox) checkHit(player1, player2);
+    if (player2?.isAttacking && player2?.hitbox) checkHit(player2, player1);
+}
+
+function checkHit(attacker, defender) {
+    const hb = attacker.hitbox;
+    if (attacker.name === 'KIRBY' && attacker.isStone) {
+        hb.x = attacker.x; hb.y = attacker.y - 10;
+    }
+    const dist = Math.hypot(hb.x - defender.x, hb.y - (defender.y - defender.height/2));
+    const defR  = Math.max(defender.width, defender.height) / 2.2;
+    if (dist < hb.r + defR) {
+        if (hb.isGrabHitbox) {
+            if (!defender.isGrabbed && !defender.isGrabbing && defender.hitstun < 10 && !defender.isStone)
+                attacker.initiateGrab(defender);
+        } else {
+            if (hb.isGanonPunch && defender.isShielding) {
+                defender.breakShield();
+                attacker.attackCooldown += 12;
+                attacker.isAttacking = false; attacker.hitbox = null;
+                return;
+            }
+            defender.takeDamage(hb.damage, hb.kbBase, hb.kbScaling, hb.angle, attacker.x);
+            attacker.attackCooldown += 8;
+            attacker.isAttacking = false; attacker.hitbox = null;
+            attacker.isRocketCharging = false;
+        }
+    }
+}
+
+// ============================================================
+//  パーティクル
+// ============================================================
+function mkParticle(x, y, vx, vy, color, size, life) {
+    particles.push({ x, y, vx, vy, color, size, life });
+}
+function createHitParticles(x, y, intensity) {
+    const n = Math.min(30, 8 + Math.floor(intensity));
+    for (let i = 0; i < n; i++) {
+        const a = Math.random() * Math.PI * 2, sp = 2 + Math.random() * intensity * 0.5;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp, i%2===0?'#f59e0b':'#ef4444', 3+Math.random()*5, 20+Math.random()*20);
+    }
+}
+function createJumpParticles(x, y) {
+    for (let i = 0; i < 8; i++)
+        mkParticle(x+(Math.random()-.5)*20, y, (Math.random()-.5)*3, -Math.random()*2, '#e2e8f0', 2+Math.random()*3, 15);
+}
+function createSlamParticles(x, y) {
+    for (let i = 0; i < 20; i++)
+        mkParticle(x+(Math.random()-.5)*80, y, (Math.random()-.5)*8, -Math.random()*4-2, '#d97706', 4+Math.random()*6, 25);
+}
+function createExplosionParticles(x, y) {
+    for (let i = 0; i < 45; i++) {
+        const a = Math.random()*Math.PI*2, sp = 3+Math.random()*12;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp,
+            ['#ff0055','#ffcc00','#ffffff','#ff5500'][i%4], 5+Math.random()*8, 40+Math.random()*20);
+    }
+}
+function createShieldBlockParticles(x, y) {
+    for (let i = 0; i < 10; i++) {
+        const a = Math.random()*Math.PI*2, sp = 1.5+Math.random()*3;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp, '#38bdf8', 2+Math.random()*2, 12);
+    }
+}
+function createShieldBreakParticles(x, y) {
+    for (let i = 0; i < 25; i++) {
+        const a = Math.random()*Math.PI*2, sp = 2+Math.random()*6;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp, i%2===0?'#f43f5e':'#e0f2fe', 4+Math.random()*4, 30+Math.random()*20);
+    }
+}
+function createGrabParticles(x, y) {
+    for (let i = 0; i < 12; i++) {
+        const a = Math.random()*Math.PI*2, sp = 1+Math.random()*3;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp, '#10b981', 3+Math.random()*2, 18);
+    }
+}
+function createThrowParticles(x, y, facing) {
+    for (let i = 0; i < 20; i++) {
+        const a = -Math.PI/6+(Math.random()-.5)*.5, sp = 4+Math.random()*8;
+        mkParticle(x, y, facing*Math.cos(a)*sp, Math.sin(a)*sp, i%2===0?'#fff':'#10b981', 4+Math.random()*5, 25);
+    }
+}
+function createPiyoParticle(x, y) {
+    mkParticle(x+(Math.random()-.5)*10, y, (Math.random()-.5)*.5, -.5-Math.random()*.5, '#eab308', 3, 15);
+}
+function createDarkExplosionRing(x, y) {
+    for (let i = 0; i < 15; i++) {
+        const a = i*Math.PI*2/15;
+        mkParticle(x, y, Math.cos(a)*4, Math.sin(a)*4, '#7c3aed', 5, 18);
+    }
+}
+function createGanonShockwave(x, y) {
+    for (let i = 0; i < 30; i++) {
+        const a = Math.random()*Math.PI*2, sp = 2+Math.random()*10;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp,
+            i%3===0?'#4c1d95':i%3===1?'#a855f7':'#fff', 4+Math.random()*6, 35);
+    }
+}
+function createGanonAuraParticle(x, y) {
+    mkParticle(x, y, (Math.random()-.5)*.6, -1-Math.random()*1.5, Math.random()<.7?'#4c1d95':'#7c3aed', 2+Math.random()*3, 25);
+}
+function createDarkPowerParticle(x, y) {
+    const a = Math.random()*Math.PI*2, d = 40+Math.random()*30;
+    mkParticle(x+Math.cos(a)*d, y+Math.sin(a)*d, -Math.cos(a)*(d/15), -Math.sin(a)*(d/15), '#a855f7', 3+Math.random()*2, 15);
+}
+function createArrowHitParticles(x, y) {
+    for (let i = 0; i < 12; i++) {
+        const a = Math.random()*Math.PI*2, sp = 1+Math.random()*4;
+        mkParticle(x, y, Math.cos(a)*sp, Math.sin(a)*sp, i%2===0?'#22c55e':'#e2e8f0', 2+Math.random()*3, 15+Math.random()*10);
+    }
+}
+
+function updateAndDrawParticles() {
+    for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx; p.y += p.vy; p.vy += GRAVITY * 0.1; p.life--;
+        const sz = Math.max(0, p.size * (p.life / 40));
+        if (sz > 0) {
+            ctx.fillStyle = p.color;
+            ctx.beginPath();
+            ctx.arc(p.x, p.y, sz, 0, Math.PI*2);
+            ctx.fill();
+        }
+        if (p.life <= 0) particles.splice(i, 1);
+    }
+}
+
+// ============================================================
+//  ステージ描画
+// ============================================================
+function drawStage() {
+    const bg = ctx.createLinearGradient(0, 0, 0, canvas.height);
+    bg.addColorStop(0,   '#0f172a');
+    bg.addColorStop(0.6, '#1e1b4b');
+    bg.addColorStop(1,   '#311042');
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+    // ステージ台座
+    ctx.fillStyle = '#334155';
+    ctx.beginPath();
+    ctx.moveTo(stage.x, stage.y+stage.height);
+    ctx.lineTo(stage.x+80, stage.y+110);
+    ctx.lineTo(stage.x+stage.width-80, stage.y+110);
+    ctx.lineTo(stage.x+stage.width, stage.y+stage.height);
+    ctx.closePath(); ctx.fill();
+
+    ctx.fillStyle = '#475569';
+    ctx.fillRect(stage.x, stage.y, stage.width, stage.height);
+    ctx.fillStyle = '#10b981';
+    ctx.fillRect(stage.x, stage.y, stage.width, 6);
+
+    for (const plat of stage.platforms) {
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(plat.x, plat.y, plat.width, plat.height);
+        ctx.fillStyle = '#fbbf24';
+        ctx.fillRect(plat.x, plat.y, plat.width, 2);
+    }
+
+    // 自分のロールを示すインジケーター
+    const meChar = myRole === 'p1' ? player1 : player2;
+    if (meChar) {
+        ctx.fillStyle = 'rgba(124,58,237,.35)';
+        ctx.beginPath();
+        ctx.arc(meChar.x, meChar.y + 6, 10, 0, Math.PI*2);
+        ctx.fill();
+        ctx.fillStyle = '#a78bfa';
+        ctx.font = '9px Orbitron, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText('YOU', meChar.x, meChar.y + 20);
+        ctx.textAlign = 'left';
+    }
+}
+
+// ============================================================
+//  Character クラス（元コードのロジックをほぼそのまま移植）
+// ============================================================
+class Character {
+    constructor(x, y, name, isPlayer1) {
+        this.name = name;
+        this.isPlayer1 = isPlayer1;
+        if (name === 'MARIO') {
+            this.color='#ef4444'; this.width=32; this.height=44; this.speed=0.6; this.maxSpeed=5.5; this.jumpForce=-10.5; this.weight=1.0; this.maxJumps=2; this.slideFriction=FRICTION;
+        } else if (name === 'DONKEY') {
+            this.color='#78350f'; this.width=46; this.height=54; this.speed=0.45; this.maxSpeed=4.0; this.jumpForce=-11.5; this.weight=1.25; this.maxJumps=2; this.slideFriction=FRICTION;
+        } else if (name === 'LINK') {
+            this.color='#16a34a'; this.width=34; this.height=46; this.speed=0.52; this.maxSpeed=5.0; this.jumpForce=-10.8; this.weight=1.15; this.maxJumps=2; this.slideFriction=FRICTION;
+        } else if (name === 'KIRBY') {
+            this.color='#f472b6'; this.width=30; this.height=30; this.speed=0.55; this.maxSpeed=4.8; this.jumpForce=-10.0; this.weight=0.85; this.maxJumps=5; this.slideFriction=FRICTION;
+        } else if (name === 'LUIGI') {
+            this.color='#10b981'; this.width=32; this.height=46; this.speed=0.58; this.maxSpeed=5.2; this.jumpForce=-12.2; this.weight=0.95; this.maxJumps=2; this.slideFriction=0.94;
+        } else { // GANONDORF
+            this.color='#475569'; this.width=44; this.height=56; this.speed=0.38; this.maxSpeed=3.8; this.jumpForce=-11.0; this.weight=1.35; this.maxJumps=2; this.slideFriction=FRICTION;
+        }
+        this.x=x; this.y=y; this.vx=0; this.vy=0;
+        this.percent=0; this.stocks=3;
+        this.facing = isPlayer1 ? 1 : -1;
+        this.isGrounded=false; this.jumpCount=0;
+        this.attackCooldown=0; this.isAttacking=false; this.attackType=null; this.attackTimer=0; this.hitbox=null;
+        this.hitstun=0;
+        this.isShielding=false; this.shieldValue=30; this.shieldMax=30; this.isShieldBroken=false; this.shieldBreakTimer=0; this.shieldLag=0;
+        this.isStone=false; this.isRocketCharging=false; this.isGanondorfCharging=false; this.ganonChargeTimer=0;
+        this.isGrabbing=false; this.isGrabbed=false; this.grabbedTarget=null; this.grabTimer=0; this.grabCooldown=0;
+        this.stoneLandTimer = 0;
+    }
+
+    update() {
+        if (this.attackCooldown > 0) this.attackCooldown--;
+        if (this.grabCooldown   > 0) this.grabCooldown--;
+        if (this.shieldLag      > 0) this.shieldLag--;
+
+        if (this.isShieldBroken) {
+            this.shieldBreakTimer--;
+            this.isShielding = false; this.shieldLag = 0; this.isGanondorfCharging = false;
+            if (this.shieldBreakTimer % 10 === 0) createPiyoParticle(this.x, this.y - this.height - 5);
+            if (this.shieldBreakTimer <= 0) { this.isShieldBroken = false; this.shieldValue = 10; }
+        }
+
+        if (this.isGrabbing) {
+            this.grabTimer--; this.vx = 0; this.vy = 0;
+            if (this.grabbedTarget) {
+                this.grabbedTarget.x = this.x + this.facing * 20;
+                this.grabbedTarget.y = this.y;
+                this.grabbedTarget.vx = 0; this.grabbedTarget.vy = 0;
+            }
+            if (this.grabTimer <= 0) this.releaseGrab();
+        }
+
+        if (this.isGanondorfCharging) {
+            this.vx = 0;
+            if (!this.isGrounded) this.vy = 0.8; else this.vy = 0;
+            this.ganonChargeTimer--;
+            if (this.ganonChargeTimer % 3 === 0) createDarkPowerParticle(this.x, this.y - this.height/2);
+            if (this.ganonChargeTimer <= 0) {
+                this.isGanondorfCharging = false;
+                this.isAttacking = true; this.attackType = 'special'; this.attackTimer = 18; this.attackCooldown = 55;
+                this.hitbox = { x: this.x+this.facing*35, y: this.y-this.height*.5, r: 38, damage: 28, kbBase: 16, kbScaling: 0.35, angle: -Math.PI/4, isGanonPunch: true };
+                createGanonShockwave(this.x+this.facing*35, this.y-this.height*.5);
+            }
+        }
+
+        if (this.name === 'GANONDORF' && !this.isGrabbed && !this.isShielding && Math.random() < 0.08)
+            createGanonAuraParticle(this.x+(Math.random()-.5)*24, this.y-Math.random()*this.height);
+
+        if (this.isStone) {
+            this.isShielding = false; this.shieldLag = 0; this.vx = 0;
+            if (!this.isGrounded) {
+                this.vy = Math.max(this.vy, 11);
+            } else {
+                this.vy = 0;
+                if (!this.stoneLandTimer) {
+                    this.stoneLandTimer = 24; createSlamParticles(this.x, this.y);
+                } else {
+                    this.stoneLandTimer--;
+                    if (this.stoneLandTimer <= 0) { this.isStone = false; this.stoneLandTimer = 0; this.attackCooldown = 20; }
+                }
+            }
+        }
+
+        if (this.isRocketCharging) {
+            this.vy = 0; this.vx = this.facing * 9.5;
+            if (Math.random() < .4) createJumpParticles(this.x - this.facing*10, this.y - this.height/2);
+            if (this.attackTimer <= 0) { this.isRocketCharging = false; this.vx = this.facing*2; this.attackCooldown = 35; }
+        }
+
+        if (this.isGrabbed) {
+            this.vx = 0; this.vy = 0; this.hitstun = 0; this.shieldLag = 0; this.isGanondorfCharging = false;
+        } else if (this.hitstun > 0) {
+            this.hitstun--; this.vx *= 0.97; this.shieldLag = 0; this.isGanondorfCharging = false;
+        } else {
+            if (this.shieldLag > 0) this.vx *= 0.5;
+            else if (this.isGrounded) this.vx *= this.slideFriction;
+            else this.vx *= AIR_RES;
+        }
+
+        if (this.isShielding && !this.isShieldBroken && !this.isGrabbed) {
+            this.vx *= 0.8; this.shieldValue -= 0.15;
+            if (this.shieldValue <= 0) this.breakShield();
+        } else {
+            if (this.shieldValue < this.shieldMax && !this.isShieldBroken)
+                this.shieldValue = Math.min(this.shieldMax, this.shieldValue + 0.08);
+        }
+
+        if (this.isAttacking) {
+            this.attackTimer--;
+            if (this.isRocketCharging && this.hitbox) {
+                this.hitbox.x = this.x + this.facing*18; this.hitbox.y = this.y - this.height*.5;
+            }
+            if (this.attackTimer <= 0) {
+                this.isAttacking = false; this.attackType = null; this.hitbox = null; this.isRocketCharging = false;
+            }
+        }
+
+        if (!this.isGrabbed && !this.isStone && !this.isRocketCharging && !this.isGanondorfCharging)
+            this.vy += GRAVITY;
+
+        if (this.hitstun === 0 && !this.isGrabbed && !this.isStone && !this.isRocketCharging && !this.isGanondorfCharging)
+            if (Math.abs(this.vx) > this.maxSpeed) this.vx = Math.sign(this.vx) * this.maxSpeed;
+
+        if (!this.isGrabbed) { this.x += this.vx; this.y += this.vy; }
+        this.checkCollisions();
+        this.checkBlastZones();
+    }
+
+    draw() {
+        ctx.save();
+        if (this.isStone) {
+            ctx.fillStyle = '#94a3b8'; ctx.strokeStyle = '#475569'; ctx.lineWidth = 3;
+            ctx.beginPath(); ctx.roundRect(this.x-18, this.y-32, 36, 32, 4); ctx.fill(); ctx.stroke();
+            ctx.restore(); return;
+        }
+
+        const t = Date.now();
+        if      (this.hitstun > 0 && Math.floor(t/50)%2===0)    ctx.fillStyle = '#fff';
+        else if (this.isShieldBroken && Math.floor(t/100)%2===0) ctx.fillStyle = '#fef08a';
+        else if (this.isGrabbed && Math.floor(t/80)%2===0)       ctx.fillStyle = '#86efac';
+        else if (this.shieldLag > 0)                              ctx.fillStyle = '#64748b';
+        else                                                       ctx.fillStyle = this.color;
+
+        if (this.name === 'KIRBY') {
+            ctx.beginPath(); ctx.arc(this.x, this.y-this.height/2, this.width/2, 0, Math.PI*2); ctx.fill();
+            ctx.strokeStyle='#be185d'; ctx.lineWidth=2; ctx.stroke();
+            ctx.fillStyle='#db2777';
+            ctx.beginPath();
+            ctx.ellipse(this.x-10, this.y-2, 8, 4, 0, 0, Math.PI*2);
+            ctx.ellipse(this.x+10, this.y-2, 8, 4, 0, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle='#1e293b';
+            const eo=this.facing*4;
+            ctx.beginPath();
+            ctx.arc(this.x+eo-(this.facing===1?1:3), this.y-19, 2.5, 0, Math.PI*2);
+            ctx.arc(this.x+eo+(this.facing===1?3:1), this.y-19, 2.5, 0, Math.PI*2);
+            ctx.fill();
+        } else {
+            ctx.beginPath();
+            ctx.roundRect(this.x-this.width/2, this.y-this.height, this.width, this.height, 6);
+            ctx.fill();
+            ctx.strokeStyle='#1e293b'; ctx.lineWidth=2; ctx.stroke();
+        }
+
+        // キャラ固有デコレーション（略記）
+        if (this.name === 'MARIO') {
+            ctx.fillStyle='#ef4444';
+            ctx.beginPath(); ctx.roundRect(this.x-this.width/2-2, this.y-this.height, this.width+4, 10, [4,4,0,0]); ctx.fill();
+            ctx.fillStyle='#2563eb';
+            ctx.fillRect(this.x-this.width/2, this.y-18, this.width, 18);
+            ctx.fillStyle='#fff';
+            ctx.beginPath(); ctx.arc(this.x+this.facing*5, this.y-this.height+18, 4, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle='#000';
+            ctx.beginPath(); ctx.arc(this.x+this.facing*6.5, this.y-this.height+18, 2, 0, Math.PI*2); ctx.fill();
+        } else if (this.name === 'LUIGI') {
+            ctx.fillStyle='#10b981';
+            ctx.beginPath(); ctx.roundRect(this.x-this.width/2-2, this.y-this.height, this.width+4, 10, [4,4,0,0]); ctx.fill();
+            ctx.fillStyle='#1e3a8a';
+            ctx.fillRect(this.x-this.width/2, this.y-20, this.width, 20);
+            ctx.fillStyle='#fff';
+            ctx.beginPath(); ctx.arc(this.x+this.facing*5, this.y-this.height+18, 4, 0, Math.PI*2); ctx.fill();
+            ctx.fillStyle='#000';
+            ctx.beginPath(); ctx.arc(this.x+this.facing*6.5, this.y-this.height+18, 2, 0, Math.PI*2); ctx.fill();
+        } else if (this.name === 'DONKEY') {
+            ctx.fillStyle='#ef4444';
+            ctx.beginPath(); ctx.moveTo(this.x,this.y-this.height+25); ctx.lineTo(this.x-5,this.y-this.height+42); ctx.lineTo(this.x+5,this.y-this.height+42); ctx.closePath(); ctx.fill();
+            ctx.fillStyle='#d97706';
+            const fx=this.x+this.facing*6;
+            ctx.beginPath(); ctx.roundRect(fx-10, this.y-this.height+15, 20, 16, 5); ctx.fill();
+            ctx.fillStyle='#fff';
+            ctx.beginPath();
+            ctx.arc(this.x+this.facing*8-(this.facing===1?4:0), this.y-this.height+12, 5, 0, Math.PI*2);
+            ctx.arc(this.x+this.facing*8+(this.facing===1?2:-2), this.y-this.height+12, 5, 0, Math.PI*2);
+            ctx.fill();
+            ctx.fillStyle='#000';
+            ctx.beginPath();
+            ctx.arc(this.x+this.facing*8-(this.facing===1?3:0), this.y-this.height+12, 2.5, 0, Math.PI*2);
+            ctx.arc(this.x+this.facing*8+(this.facing===1?3:-1), this.y-this.height+12, 2.5, 0, Math.PI*2);
+            ctx.fill();
+        } else if (this.name === 'LINK') {
+            ctx.fillStyle='#15803d';
+            ctx.beginPath();
+            if (this.facing===1) { ctx.moveTo(this.x-this.width/2,this.y-this.height); ctx.lineTo(this.x+this.width/2,this.y-this.height); ctx.lineTo(this.x-12,this.y-this.height-12); }
+            else { ctx.moveTo(this.x-this.width/2,this.y-this.height); ctx.lineTo(this.x+this.width/2,this.y-this.height); ctx.lineTo(this.x+12,this.y-this.height-12); }
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle='#fbbf24'; ctx.fillRect(this.x-this.width/2+2, this.y-this.height+8, this.width-4, 10);
+            ctx.fillStyle='#1e3a8a';
+            const sx=this.x-this.facing*14;
+            ctx.beginPath(); ctx.roundRect(sx-5, this.y-this.height+16, 10, 14, 2); ctx.fill();
+        } else if (this.name === 'GANONDORF') {
+            ctx.fillStyle='#b45309';
+            ctx.beginPath(); ctx.roundRect(this.x-this.width/2-2, this.y-this.height, this.width+4, 12, [4,4,0,0]); ctx.fill();
+            ctx.fillStyle='#7f1d1d';
+            ctx.beginPath();
+            if (this.facing===1) { ctx.moveTo(this.x-this.width/2,this.y-this.height+12); ctx.lineTo(this.x-this.width/2-12,this.y-12); ctx.lineTo(this.x,this.y-12); }
+            else { ctx.moveTo(this.x+this.width/2,this.y-this.height+12); ctx.lineTo(this.x+this.width/2+12,this.y-12); ctx.lineTo(this.x,this.y-12); }
+            ctx.closePath(); ctx.fill();
+            ctx.fillStyle='#fbbf24'; ctx.fillRect(this.x-6, this.y-this.height+10, 12, 4);
+            ctx.fillStyle='#f59e0b';
+            ctx.beginPath(); ctx.arc(this.x+this.facing*6, this.y-this.height+21, 3, 0, Math.PI*2); ctx.fill();
+        }
+
+        // 攻撃エフェクト
+        if (this.isAttacking && this.hitbox) {
+            if (this.attackType === 'grab') {
+                ctx.strokeStyle='rgba(16,185,129,.8)'; ctx.fillStyle='rgba(16,185,129,.2)'; ctx.lineWidth=2;
+                ctx.beginPath(); ctx.arc(this.hitbox.x, this.hitbox.y, this.hitbox.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            } else if (this.name==='GANONDORF' && this.attackType==='special') {
+                ctx.fillStyle='rgba(124,58,237,.35)'; ctx.strokeStyle='rgba(139,92,246,.8)'; ctx.lineWidth=3;
+                ctx.beginPath(); ctx.arc(this.hitbox.x, this.hitbox.y, this.hitbox.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            } else {
+                ctx.fillStyle='rgba(239,68,68,.4)'; ctx.strokeStyle='rgba(239,68,68,.8)'; ctx.lineWidth=1.5;
+                ctx.beginPath(); ctx.arc(this.hitbox.x, this.hitbox.y, this.hitbox.r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+            }
+        }
+
+        // シールド
+        if (this.isShielding && !this.isShieldBroken && !this.isGrabbed) {
+            ctx.save();
+            const r = Math.max(12, (this.width+12)*(this.shieldValue/this.shieldMax));
+            const g = ctx.createRadialGradient(this.x, this.y-this.height/2, 2, this.x, this.y-this.height/2, r);
+            g.addColorStop(0,   'rgba(14,165,233,.1)');
+            g.addColorStop(.8,  'rgba(14,165,233,.4)');
+            g.addColorStop(1,   'rgba(14,165,233,.8)');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.arc(this.x, this.y-this.height/2, r, 0, Math.PI*2); ctx.fill();
+            ctx.restore();
+        }
+
+        // ピヨり
+        if (this.isShieldBroken) {
+            ctx.save();
+            const off = Date.now()/150;
+            ctx.fillStyle = '#eab308';
+            for (let i = 0; i < 3; i++) {
+                const a = off + i*Math.PI*2/3;
+                ctx.beginPath(); ctx.arc(this.x+Math.cos(a)*16, this.y-this.height-8+Math.sin(a)*4, 3, 0, Math.PI*2); ctx.fill();
+            }
+            ctx.restore();
+        }
+
+        ctx.restore();
+    }
+
+    move(dir) {
+        if (this.hitstun>0||this.isShielding||this.isShieldBroken||this.isGrabbed||this.isGrabbing||this.shieldLag>0||this.isStone||this.isRocketCharging||this.isGanondorfCharging) return;
+        this.vx += dir * this.speed; this.facing = dir;
+    }
+
+    jump() {
+        if (this.hitstun>0||this.isShielding||this.isShieldBroken||this.isGrabbed||this.isGrabbing||this.shieldLag>0||this.isStone||this.isRocketCharging||this.isGanondorfCharging) return;
+        if (this.isGrounded) {
+            this.vy=this.jumpForce; this.isGrounded=false; this.jumpCount=1; createJumpParticles(this.x,this.y);
+        } else if (this.jumpCount < this.maxJumps) {
+            this.vy = this.jumpForce*(this.name==='KIRBY'?.85:this.name==='LUIGI'?.95:.9);
+            this.jumpCount++; createJumpParticles(this.x,this.y-this.height/2);
+        }
+    }
+
+    attack() {
+        if (this.hitstun>0||this.isAttacking||this.attackCooldown>0||this.isShielding||this.isShieldBroken||this.isGrabbed||this.shieldLag>0||this.isStone||this.isRocketCharging||this.isGanondorfCharging) return;
+        if (this.isGrabbing) { this.throwTarget(); return; }
+        this.isAttacking=true; this.attackType='normal';
+        const map = {
+            MARIO:  [12,22,{r:18,damage:6,kbBase:6,kbScaling:.15,angle:-Math.PI/6}],
+            LUIGI:  [10,18,{r:16,damage:5,kbBase:5.5,kbScaling:.14,angle:-Math.PI/6}],
+            DONKEY: [20,45,{r:28,damage:11,kbBase:7,kbScaling:.22,angle:-Math.PI/5}],
+            LINK:   [14,26,{r:30,damage:8,kbBase:7.5,kbScaling:.18,angle:-Math.PI/4}],
+            KIRBY:  [10,15,{r:16,damage:5,kbBase:5,kbScaling:.12,angle:-Math.PI/8}],
+            GANONDORF:[18,42,{r:26,damage:14,kbBase:8.5,kbScaling:.24,angle:-Math.PI/5.5}],
+        };
+        const [at,ac,hbp] = map[this.name];
+        this.attackTimer=at; this.attackCooldown=ac;
+        this.hitbox = { x:this.x+this.facing*(hbp.r*.8), y:this.y-this.height*.6, ...hbp };
+        if (this.name==='DONKEY'||this.name==='GANONDORF') this.vx+=this.facing*1.5;
+    }
+
+    special() {
+        if (this.hitstun>0||this.isAttacking||this.attackCooldown>0||this.isShielding||this.isShieldBroken||this.isGrabbed||this.isGrabbing||this.shieldLag>0||this.isStone||this.isRocketCharging||this.isGanondorfCharging) return;
+        if (this.name==='MARIO') {
+            this.isAttacking=true; this.attackType='special'; this.attackTimer=15; this.attackCooldown=30;
+            projectiles.push(new Projectile(this.x+this.facing*20, this.y-this.height*.5, this.facing*5, 1, 'fire', this));
+        } else if (this.name==='LUIGI') {
+            this.isRocketCharging=true; this.isAttacking=true; this.attackType='special'; this.attackTimer=30;
+            this.hitbox={x:this.x+this.facing*18,y:this.y-this.height*.5,r:22,damage:9,kbBase:8.5,kbScaling:.20,angle:-Math.PI/6};
+            createJumpParticles(this.x,this.y-this.height/2);
+        } else if (this.name==='DONKEY') {
+            this.isAttacking=true; this.attackType='special'; this.attackTimer=25; this.attackCooldown=65; this.vy+=3;
+            this.hitbox={x:this.x,y:this.y-10,r:50,damage:8,kbBase:9,kbScaling:.12,angle:-Math.PI/2};
+            createSlamParticles(this.x,this.y);
+        } else if (this.name==='LINK') {
+            this.isAttacking=true; this.attackType='special'; this.attackTimer=18; this.attackCooldown=40;
+            projectiles.push(new Projectile(this.x+this.facing*22, this.y-this.height*.55, this.facing*9, -.5, 'arrow', this));
+        } else if (this.name==='KIRBY') {
+            this.isStone=true; this.vy=12; this.stoneLandTimer=0;
+            this.isAttacking=true; this.attackType='special'; this.attackTimer=45;
+            this.hitbox={x:this.x,y:this.y-10,r:22,damage:10,kbBase:8,kbScaling:.20,angle:-Math.PI/3};
+        } else if (this.name==='GANONDORF') {
+            this.isGanondorfCharging=true; this.ganonChargeTimer=45;
+            this.vx=0; this.vy=0; createDarkExplosionRing(this.x,this.y-this.height/2);
+        }
+    }
+
+    grab() {
+        if (this.hitstun>0||this.isAttacking||this.grabCooldown>0||this.isShielding||this.isShieldBroken||this.isGrabbed||this.shieldLag>0||this.isStone||this.isRocketCharging||this.isGanondorfCharging) return;
+        if (this.isGrabbing) { this.throwTarget(); return; }
+        this.isAttacking=true; this.attackType='grab'; this.attackTimer=12; this.grabCooldown=35;
+        this.hitbox={x:this.x+this.facing*18,y:this.y-this.height*.5,r:16,isGrabHitbox:true};
+    }
+
+    initiateGrab(target) {
+        this.isAttacking=false; this.hitbox=null; this.isGrabbing=true; this.grabbedTarget=target; this.grabTimer=90;
+        target.isGrabbed=true; target.isShielding=false; target.isAttacking=false; target.hitbox=null;
+        target.shieldLag=0; target.isStone=false; target.isRocketCharging=false; target.isGanondorfCharging=false;
+        createGrabParticles(target.x, target.y-target.height/2);
+    }
+
+    throwTarget() {
+        if (!this.isGrabbing||!this.grabbedTarget) return;
+        const t=this.grabbedTarget;
+        this.isGrabbing=false; this.grabbedTarget=null; t.isGrabbed=false;
+        const TBL={MARIO:[7,10,.22,-Math.PI/6],DONKEY:[11,11,.25,-Math.PI/6],LINK:[8,9.5,.20,-Math.PI/6],KIRBY:[7.5,10.5,.18,-Math.PI/2.5],LUIGI:[7,10,.21,-Math.PI/5],GANONDORF:[13,12,.26,-Math.PI/5]};
+        const [d,kb,kbs,a]=TBL[this.name]||TBL.MARIO;
+        t.takeDamage(d,kb,kbs,a,this.x);
+        createThrowParticles(t.x,t.y-t.height/2,this.facing);
+        this.attackCooldown=30;
+    }
+
+    releaseGrab() {
+        if (!this.isGrabbing||!this.grabbedTarget) return;
+        const t=this.grabbedTarget;
+        this.isGrabbing=false; this.grabbedTarget=null; t.isGrabbed=false;
+        this.vx=-this.facing*2; t.vx=this.facing*2; this.hitstun=10; t.hitstun=10;
+    }
+
+    takeDamage(damage,kbBase,kbScaling,angle,attackerX) {
+        if (this.isStone) { createShieldBlockParticles(this.x,this.y-this.height/2); return; }
+        if (this.isShielding&&!this.isShieldBroken&&!this.isGrabbed) {
+            this.shieldValue-=damage*2.2; createShieldBlockParticles(this.x,this.y-this.height/2);
+            if (this.shieldValue<=0) this.breakShield(); return;
+        }
+        this.shieldLag=0; this.isRocketCharging=false; this.isGanondorfCharging=false;
+        this.percent+=damage;
+        const kb=(kbBase+(this.percent*kbScaling))*(1.8/this.weight);
+        const dir=Math.sign(this.x-attackerX)||1;
+        this.vx=dir*Math.abs(Math.cos(angle))*kb; this.vy=Math.sin(angle)*kb;
+        this.hitstun=Math.max(15,Math.floor(kb*2.5)); this.isAttacking=false;
+        createHitParticles(this.x,this.y-this.height/2,kb);
+        updateHUD();
+    }
+
+    breakShield() {
+        this.isShielding=false; this.isShieldBroken=true; this.shieldValue=0; this.shieldLag=0;
+        this.isGanondorfCharging=false; this.shieldBreakTimer=150; this.isAttacking=false;
+        this.hitbox=null; this.isRocketCharging=false; this.vy=-3.5; this.isGrounded=false;
+        createShieldBreakParticles(this.x,this.y-this.height/2);
+    }
+
+    checkCollisions() {
+        this.isGrounded=false;
+        if (this.x+this.width/2>stage.x && this.x-this.width/2<stage.x+stage.width) {
+            if (this.vy>=0 && this.y>=stage.y && this.y-this.vy<=stage.y+10) {
+                this.y=stage.y; this.vy=0; this.isGrounded=true; this.jumpCount=0;
+            }
+        }
+        if (!this.isGrounded && this.vy>=0) {
+            for (const plat of stage.platforms) {
+                if (this.x+this.width/4>plat.x && this.x-this.width/4<plat.x+plat.width) {
+                    if (this.y>=plat.y && this.y-this.vy<=plat.y+8) {
+                        if (this.isStone) continue;
+                        this.y=plat.y; this.vy=0; this.isGrounded=true; this.jumpCount=0; break;
+                    }
+                }
+            }
+        }
+    }
+
+    checkBlastZones() {
+        if (this.x<-100||this.x>canvas.width+100||this.y<-150||this.y>canvas.height+100) this.die();
+    }
+
+    die() {
+        this.stocks--;
+        this.percent=0; this.vx=0; this.vy=0;
+        this.isShielding=false; this.isShieldBroken=false; this.shieldValue=30; this.shieldLag=0;
+        this.isStone=false; this.isRocketCharging=false; this.isGanondorfCharging=false;
+        createExplosionParticles(this.x,this.y);
+        if (this.stocks<=0) { this.stocks=0; endOnlineGame(false); }
+        else { this.x=this.isPlayer1?250:550; this.y=100; this.hitstun=30; }
+        updateHUD();
+    }
+}
+
+// ============================================================
+//  Projectile クラス
+// ============================================================
+class Projectile {
+    constructor(x,y,vx,vy,type,owner) {
+        this.x=x; this.y=y; this.vx=vx; this.vy=vy; this.type=type; this.owner=owner;
+        this.radius=type==='fire'?8:4; this.bounceCount=0; this.maxBounces=type==='fire'?3:0;
+        this.life=type==='fire'?120:80;
+    }
+    update() {
+        this.life--;
+        if (this.type==='fire') {
+            this.vy+=GRAVITY*.7; this.x+=this.vx; this.y+=this.vy;
+            if (this.x>stage.x&&this.x<stage.x+stage.width&&this.y+this.radius>=stage.y&&this.y-this.vy<=stage.y+10) {
+                this.y=stage.y-this.radius; this.vy=-4.5; this.bounceCount++;
+            }
+            for (const plat of stage.platforms) {
+                if (this.x>plat.x&&this.x<plat.x+plat.width&&this.y+this.radius>=plat.y&&this.y-this.vy<=plat.y+8) {
+                    this.y=plat.y-this.radius; this.vy=-4.5; this.bounceCount++;
+                }
+            }
+        } else {
+            this.vy+=GRAVITY*.12; this.x+=this.vx; this.y+=this.vy;
+            if (this.x>stage.x&&this.x<stage.x+stage.width&&this.y>=stage.y) this.life=0;
+        }
+        const target=this.owner===player1?player2:player1;
+        const dist=Math.hypot(this.x-target.x, this.y-(target.y-target.height/2));
+        if (dist<this.radius+target.width/2) {
+            if (this.type==='fire')  target.takeDamage(4,5,.1,-Math.PI/6,this.x);
+            else { target.takeDamage(5,6,.14,-Math.PI/5,this.x); createArrowHitParticles(this.x,this.y); }
+            this.life=0;
+        }
+        if (this.type==='fire'&&this.bounceCount>=this.maxBounces) this.life=0;
+    }
+    draw() {
+        ctx.save();
+        if (this.type==='fire') {
+            ctx.beginPath(); ctx.arc(this.x,this.y,this.radius,0,Math.PI*2);
+            const g=ctx.createRadialGradient(this.x,this.y,2,this.x,this.y,this.radius);
+            g.addColorStop(0,'#ffff55'); g.addColorStop(.5,'#ff8800'); g.addColorStop(1,'#ff0000');
+            ctx.fillStyle=g; ctx.fill();
+        } else {
+            const a=Math.atan2(this.vy,this.vx);
+            ctx.translate(this.x,this.y); ctx.rotate(a);
+            ctx.strokeStyle='#d97706'; ctx.lineWidth=2;
+            ctx.beginPath(); ctx.moveTo(-10,0); ctx.lineTo(10,0); ctx.stroke();
+            ctx.fillStyle='#e2e8f0';
+            ctx.beginPath(); ctx.moveTo(10,0); ctx.lineTo(6,-3); ctx.lineTo(6,3); ctx.closePath(); ctx.fill();
+        }
+        ctx.restore();
+    }
+}
+</script>
+</body>
+</html>
